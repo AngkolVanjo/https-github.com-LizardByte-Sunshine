@@ -23,6 +23,7 @@ RUN <<_DEPS
 set -e
 chmod +x ./scripts/linux_build.sh
 ./scripts/linux_build.sh \
+  --ci \
   --step=deps \
   --ubuntu-test-repo \
   --sudo-off
@@ -49,6 +50,7 @@ RUN <<_BUILD
 #!/bin/bash
 set -e
 ./scripts/linux_build.sh \
+  --ci \
   --step=cmake \
   --publisher-name='LizardByte' \
   --publisher-website='https://app.lizardbyte.dev' \
@@ -56,14 +58,17 @@ set -e
   --sudo-off
 
 ./scripts/linux_build.sh \
+  --ci \
   --step=validation \
   --sudo-off
 
 ./scripts/linux_build.sh \
+  --ci \
   --step=build \
   --sudo-off
 
 ./scripts/linux_build.sh \
+  --ci \
   --step=package \
   --sudo-off
 _BUILD
@@ -77,6 +82,17 @@ export DISPLAY=:1
 Xvfb ${DISPLAY} -screen 0 1024x768x24 &
 ./test_sunshine --gtest_color=yes
 _TEST
+
+# print package info
+WORKDIR /build/sunshine/build/cpack_artifacts
+RUN <<_PACKAGE_INFO
+#!/bin/bash
+set -e
+apt-get update -y
+apt-get install --no-install-recommends -y dpkg
+echo -e "\nPackage info:\n"
+dpkg-deb --ctrl-tarfile Sunshine.deb
+_PACKAGE_INFO
 
 FROM sunshine-base AS sunshine
 
